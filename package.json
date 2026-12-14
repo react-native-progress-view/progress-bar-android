@@ -1,6 +1,6 @@
 {
   "name": "@react-native-community/progress-bar-android",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Progress Bar component for React Native",
   "main": "./js/index.js",
   "types": "./js/index.d.ts",
@@ -12,10 +12,10 @@
     "type-check": "tsc --noEmit",
     "flow": "flow"
   },
-  "homepage": "https://github.com/react-native-community/react-native-progress-bar-android#readme",
+  "homepage": "https://github.com/react-native-progress-view/progress-bar-android#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/react-native-community/react-native-progress-bar-android.git"
+    "url": "git+https://github.com/react-native-progress-view/progress-bar-android.git"
   },
   "keywords": [
     "react-native",

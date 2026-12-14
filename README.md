@@ -210,3 +210,19 @@ Used to locate this view in end-to-end tests.
 [license]: https://opensource.org/licenses/MIT
 [lean-core-badge]: https://img.shields.io/badge/Lean%20Core-Extracted-brightgreen.svg?style=flat-square
 [lean-core-issue]: https://github.com/facebook/react-native/issues/23313
+
+## Releasing
+
+After Build succeeds on `master`, Release Please opens or updates a release PR
+with the proposed version and changelog. Use conventional commit titles such as
+`fix:` and `feat:` for changes that should be released. Review the release PR
+and approve its CI run if GitHub prompts for approval.
+
+Merging the release PR creates a GitHub Release after Build passes. The Release
+workflow publishes the package from the tested tag to npm. If publishing fails,
+rerun the failed job or dispatch **Release** on `master` with the existing release
+tag. A retry checks the package integrity if the version is already on npm.
+
+Configure the npm trusted publisher for `@react-native-community/progress-bar-android`
+with GitHub Actions, owner `react-native-progress-view`, repository
+`progress-bar-android`, workflow `release.yml`, and no environment name.

@@ -73,7 +73,7 @@ jobs:
         env:
           NDK_VERSION: 21.4.7075529
         run: |
-          sdkmanager "ndk;$NDK_VERSION"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
           echo "ndk.dir=$ANDROID_HOME/ndk/$NDK_VERSION" >> example/android/local.properties
       - uses: actions/setup-java@v5
         with:

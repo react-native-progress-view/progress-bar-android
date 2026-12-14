@@ -69,6 +69,12 @@ jobs:
           cache: yarn
       - name: Install Dependencies
         run: yarn install --frozen-lockfile
+      - name: Install the NDK for Android Gradle Plugin 3.5
+        env:
+          NDK_VERSION: 21.4.7075529
+        run: |
+          sdkmanager "ndk;$NDK_VERSION"
+          echo "ndk.dir=$ANDROID_HOME/ndk/$NDK_VERSION" >> example/android/local.properties
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

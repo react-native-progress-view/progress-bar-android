@@ -3,6 +3,10 @@ import {StyleSheet, View} from 'react-native';
 import renderer from 'react-test-renderer';
 import {ProgressBar} from '../index';
 
+it('exports the same fallback for CommonJS and the public entry point', () => {
+  expect(require('../RNCProgressBarAndroid.js')).toBe(ProgressBar);
+});
+
 it('renders the non-Android fallback with the supplied style and children', () => {
   let tree;
   const child = <View testID="child" />;

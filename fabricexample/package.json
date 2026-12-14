@@ -7,13 +7,10 @@
     "ios": "react-native run-ios",
     "start": "react-native start",
     "test": "jest",
-    "lint": "eslint .",
-    "postinstall": "patch-package"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@react-native-community/progress-bar-android": "link:../",
-    "patch-package": "^6.5.0",
-    "postinstall-postinstall": "^2.1.0",
     "react": "18.2.0",
     "react-native": "0.71.11"
   },

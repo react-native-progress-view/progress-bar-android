@@ -1,22 +1,24 @@
-let supportsCodegenConfig = false;
+const path = require('path');
 
+// Resolve from the consuming app, including the CLI bundled with older RN releases.
+const appRoot = process.cwd();
+let supportsCodegenConfig = true;
 try {
-  const rnCliAndroidVersion = require('@react-native-community/cli-platform-android/package.json')
-    .version;
-  const [major] = rnCliAndroidVersion.split('.');
-  supportsCodegenConfig = major >= 9;
-} catch (e) {
-  // ignore
-}
-
-// this is a quick workaround for enabling custom codegen config in the fabric example app
-// the require above picks up the version of the cli-platform-android package from the root node_modules
-// instead of the one from the example app and doesn't correctly set the flag
-// this, along with the patch to the rncli allows to run the fabric example properly
-const codegenSwitch = '--enable-rnandroidprogressbar-codegen';
-if (process.argv.includes(codegenSwitch)) {
-  process.argv = process.argv.filter((arg) => arg !== codegenSwitch);
-  supportsCodegenConfig = true;
+  const reactNative = require.resolve('react-native/package.json', {
+    paths: [appRoot],
+  });
+  const cliAndroid = require.resolve(
+    '@react-native-community/cli-platform-android/package.json',
+    {
+      paths: [appRoot, path.dirname(reactNative)],
+    },
+  );
+  supportsCodegenConfig = parseInt(require(cliAndroid).version, 10) >= 9;
+} catch (error) {
+  // Expo can autolink without the community CLI.
+  if (error.code !== 'MODULE_NOT_FOUND') {
+    throw error;
+  }
 }
 
 module.exports = {

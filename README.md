@@ -225,4 +225,5 @@ tag. A retry checks the package integrity if the version is already on npm.
 
 Configure the npm trusted publisher for `@react-native-community/progress-bar-android`
 with GitHub Actions, owner `react-native-progress-view`, repository
-`progress-bar-android`, workflow `release.yml`, and no environment name.
+`progress-bar-android`, workflow `release.yml`, and no environment name. Enable **Allow npm publish**
+for this publisher.

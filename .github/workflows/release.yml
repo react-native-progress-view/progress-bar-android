@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release to retry publishing (e.g. v1.1.0)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Check that Build tested the current master
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip=$(gh api "repos/$REPO/commits/master" --jq .sha)
+          if [[ "$tip" == "$TESTED_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.tip.outputs.current == 'true'
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
+        id: release
+        with:
+          target-branch: master
+
+  publish:
+    needs: release-pr
+    if: >-
+      !cancelled() && (
+        (needs.release-pr.result == 'success' && needs.release-pr.outputs.tag != '') ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag || needs.release-pr.outputs.tag }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify the release commit passed Build on master
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected a stable vX.Y.Z release tag." >&2
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e '.draft == false and .prerelease == false' >/dev/null
+          sha=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          gh api "repos/$GH_REPO/compare/$sha...master" | jq -e --arg sha "$sha" '.merge_base_commit.sha == $sha' >/dev/null
+          gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?event=push&branch=master&head_sha=$sha&per_page=1" |
+            jq -e --arg sha "$sha" '.workflow_runs[0] | .head_sha == $sha and .conclusion == "success"' >/dev/null
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Publish the checked tarball using npm Trusted Publishing
+        run: |
+          set -euo pipefail
+          name=@react-native-community/progress-bar-android
+          version=${TAG#v}
+          jq -e --arg name "$name" --arg version "$version" '.name == $name and .version == $version' package.json >/dev/null
+          pack=$(npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP")
+          tarball="$RUNNER_TEMP/$(jq -r '.[0].filename' <<< "$pack")"
+          registry=$(curl -fsSL "https://registry.npmjs.org/$name")
+          if jq -e --arg v "$version" '.versions | has($v)' <<< "$registry" >/dev/null; then
+            jq -e --arg v "$version" --arg integrity "$(jq -r '.[0].integrity' <<< "$pack")" \
+              '.versions[$v].dist.integrity == $integrity' <<< "$registry" >/dev/null
+            echo "$name@$version is already published with matching integrity."
+            exit 0
+          fi
+          latest=$(jq -er '."dist-tags".latest' <<< "$registry")
+          if [[ "$(printf '%s\n' "$latest" "$version" | sort -V | tail -1)" != "$version" ]]; then
+            echo "Refusing to move npm latest backwards from $latest to $version." >&2
+            exit 1
+          fi
+          npm publish "$tarball" --registry=https://registry.npmjs.org --provenance --access public --ignore-scripts

@@ -9,7 +9,7 @@ buildscript {
     }
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
     dependencies {
         classpath("com.android.tools.build:gradle:3.5.3")
@@ -20,6 +20,14 @@ buildscript {
 }
 
 allprojects {
+    // RN 0.63 and Flipper request Fresco 2.2.0, which is incomplete on Maven Central.
+    configurations.all {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == "com.facebook.fresco" && details.requested.version == "2.2.0") {
+                details.useVersion "2.3.0"
+            }
+        }
+    }
     repositories {
         mavenLocal()
         maven {
@@ -32,7 +40,10 @@ allprojects {
         }
 
         google()
-        jcenter()
+        mavenCentral {
+            // Resolve the React Native Android artifact from the installed npm package.
+            content { excludeModule("com.facebook.react", "react-native") }
+        }
         maven { url 'https://www.jitpack.io' }
     }
 }

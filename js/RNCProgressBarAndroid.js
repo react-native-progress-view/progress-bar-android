@@ -8,4 +8,8 @@
 
 'use strict';
 
-module.exports = require('react-native/Libraries/Components/UnimplementedViews/UnimplementedView');
+const UnimplementedViewModule = require('react-native/Libraries/Components/UnimplementedViews/UnimplementedView');
+const UnimplementedView =
+  UnimplementedViewModule.default ?? UnimplementedViewModule;
+
+module.exports = UnimplementedView;

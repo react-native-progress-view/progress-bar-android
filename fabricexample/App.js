@@ -18,9 +18,10 @@ import RNTesterPage from './RNTesterPage';
 const MovingBar = props => {
   const [progress, setProgress] = React.useState(0);
   React.useEffect(() => {
-    setInterval(() => {
+    const interval = setInterval(() => {
       setProgress(p => (p + 0.02) % 1);
     }, 50);
+    return () => clearInterval(interval);
   }, []);
   return <ProgressBar progress={progress} {...props} />;
 };

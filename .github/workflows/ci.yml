@@ -8,6 +8,27 @@ permissions:
   contents: read
 
 jobs:
+  jest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 16
+          cache: yarn
+          cache-dependency-path: |
+            yarn.lock
+            fabricexample/yarn.lock
+      - name: Install library dependencies
+        run: yarn install --frozen-lockfile
+      - name: Install Fabric example dependencies
+        working-directory: fabricexample
+        run: yarn install --frozen-lockfile
+      - name: Test the library
+        run: yarn test --ci --runInBand
+      - name: Test the Fabric example
+        working-directory: fabricexample
+        run: yarn test --ci --runInBand
   lint:
     runs-on: ubuntu-latest
     strategy:

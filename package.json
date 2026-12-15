@@ -58,7 +58,10 @@
     "typescript": "^3.9.6"
   },
   "jest": {
-    "preset": "react-native"
+    "preset": "react-native",
+    "roots": [
+      "<rootDir>/js"
+    ]
   },
   "publishConfig": {
     "access": "public"
